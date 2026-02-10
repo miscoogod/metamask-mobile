@@ -10,6 +10,8 @@ export interface UsePerpsLiveOrdersOptions {
   throttleMs?: number;
   /** Filter out TP/SL orders (Stop Market, Stop Limit, Take Profit Limit) */
   hideTpSl?: boolean;
+  /** Filter out all reduce-only orders */
+  hideReduceOnly?: boolean;
 }
 
 export interface UsePerpsLiveOrdersReturn {
@@ -32,7 +34,7 @@ export interface UsePerpsLiveOrdersReturn {
 export function usePerpsLiveOrders(
   options: UsePerpsLiveOrdersOptions = {},
 ): UsePerpsLiveOrdersReturn {
-  const { throttleMs = 0, hideTpSl = false } = options; // No throttling by default for instant updates
+  const { throttleMs = 0, hideTpSl = false, hideReduceOnly = false } = options; // No throttling by default for instant updates
   const stream = usePerpsStream();
   const [orders, setOrders] = useState<Order[]>(EMPTY_ORDERS);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -76,13 +78,23 @@ export function usePerpsLiveOrders(
     };
   }, [stream, throttleMs]);
 
-  // Filter out TP/SL orders if requested
+  // Filter orders based on requested display options
   const filteredOrders = useMemo(() => {
-    if (!hideTpSl) {
+    if (!hideTpSl && !hideReduceOnly) {
       return orders;
     }
-    return orders.filter((order) => !isTPSLOrder(order.detailedOrderType));
-  }, [orders, hideTpSl]);
+    return orders.filter((order) => {
+      if (hideTpSl && isTPSLOrder(order.detailedOrderType)) {
+        return false;
+      }
+
+      if (hideReduceOnly && order.reduceOnly === true) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [orders, hideTpSl, hideReduceOnly]);
 
   return {
     orders: filteredOrders,
