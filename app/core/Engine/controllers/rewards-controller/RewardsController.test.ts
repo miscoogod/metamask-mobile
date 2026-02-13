@@ -342,6 +342,7 @@ describe('RewardsController', () => {
       getReferralDetails: jest.fn(),
       optIn: jest.fn(),
       validateReferralCode: jest.fn(),
+      validateBonusCode: jest.fn(),
       claimReward: jest.fn(),
       login: jest.fn(),
     }));
@@ -8111,6 +8112,181 @@ describe('RewardsController', () => {
       await expect(controller.validateReferralCode('ABC123')).rejects.toThrow(
         'Service error',
       );
+    });
+  });
+
+  describe('validateBonusCode', () => {
+    const mockSubscriptionId = 'test-subscription-123';
+
+    it('should return false when feature flag is disabled', async () => {
+      // Arrange
+      const disabledController = new RewardsController({
+        messenger: mockMessenger,
+        state: getRewardsControllerDefaultState(),
+        isDisabled: () => true,
+      });
+
+      // Act
+      const result = await disabledController.validateBonusCode(
+        'BNS123',
+        mockSubscriptionId,
+      );
+
+      // Assert
+      expect(result).toBe(false);
+      expect(mockMessenger.call).not.toHaveBeenCalledWith(
+        'RewardsDataService:validateBonusCode',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it('should return false for empty or whitespace-only codes', async () => {
+      // Act & Assert
+      expect(await controller.validateBonusCode('', mockSubscriptionId)).toBe(
+        false,
+      );
+      expect(
+        await controller.validateBonusCode('   ', mockSubscriptionId),
+      ).toBe(false);
+      expect(
+        await controller.validateBonusCode('\t\n', mockSubscriptionId),
+      ).toBe(false);
+    });
+
+    it('should return false for codes with incorrect length', async () => {
+      // Act & Assert
+      expect(
+        await controller.validateBonusCode('BNS12', mockSubscriptionId),
+      ).toBe(false); // Too short
+      expect(
+        await controller.validateBonusCode('BNS1234', mockSubscriptionId),
+      ).toBe(false); // Too long
+    });
+
+    it('should return true for valid bonus codes from service', async () => {
+      // Arrange
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockMessenger.call.mockImplementation((action, ..._args): any => {
+        if (action === 'RewardsDataService:validateBonusCode') {
+          return Promise.resolve({ valid: true });
+        }
+        return Promise.resolve();
+      });
+
+      // Act
+      const result = await controller.validateBonusCode(
+        'BNS234',
+        mockSubscriptionId,
+      );
+
+      // Assert
+      expect(result).toBe(true);
+      expect(mockMessenger.call).toHaveBeenCalledWith(
+        'RewardsDataService:validateBonusCode',
+        'BNS234',
+        mockSubscriptionId,
+      );
+    });
+
+    it('should return false for invalid bonus codes from service', async () => {
+      // Arrange
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockMessenger.call.mockImplementation((action, ..._args): any => {
+        if (action === 'RewardsDataService:validateBonusCode') {
+          return Promise.resolve({ valid: false });
+        }
+        return Promise.resolve();
+      });
+
+      // Act
+      const result = await controller.validateBonusCode(
+        'XYZ567',
+        mockSubscriptionId,
+      );
+
+      // Assert
+      expect(result).toBe(false);
+      expect(mockMessenger.call).toHaveBeenCalledWith(
+        'RewardsDataService:validateBonusCode',
+        'XYZ567',
+        mockSubscriptionId,
+      );
+    });
+
+    it('should handle service errors and throw error', async () => {
+      // Arrange
+      mockMessenger.call.mockRejectedValue(new Error('Service error'));
+
+      // Act & Assert
+      await expect(
+        controller.validateBonusCode('BNS123', mockSubscriptionId),
+      ).rejects.toThrow('Service error');
+    });
+  });
+
+  describe('applyBonusCode', () => {
+    const mockSubscriptionId = 'test-subscription-123';
+    const mockBonusCode = 'BNS123';
+
+    it('should throw error when feature flag is disabled', async () => {
+      // Arrange
+      const disabledController = new RewardsController({
+        messenger: mockMessenger,
+        state: getRewardsControllerDefaultState(),
+        isDisabled: () => true,
+      });
+
+      // Act & Assert
+      await expect(
+        disabledController.applyBonusCode(mockBonusCode, mockSubscriptionId),
+      ).rejects.toThrow('Rewards are not enabled');
+      expect(mockMessenger.call).not.toHaveBeenCalledWith(
+        'RewardsDataService:applyBonusCode',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it('should successfully apply bonus code', async () => {
+      // Arrange
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockMessenger.call.mockImplementation((action, ..._args): any => {
+        if (action === 'RewardsDataService:applyBonusCode') {
+          return Promise.resolve();
+        }
+        return Promise.resolve();
+      });
+
+      // Act
+      await controller.applyBonusCode(mockBonusCode, mockSubscriptionId);
+
+      // Assert
+      expect(mockMessenger.call).toHaveBeenCalledWith(
+        'RewardsDataService:applyBonusCode',
+        { bonusCode: mockBonusCode },
+        mockSubscriptionId,
+      );
+    });
+
+    it('should throw error when service fails', async () => {
+      // Arrange
+      mockMessenger.call.mockRejectedValue(new Error('Invalid bonus code'));
+
+      // Act & Assert
+      await expect(
+        controller.applyBonusCode(mockBonusCode, mockSubscriptionId),
+      ).rejects.toThrow('Invalid bonus code');
+    });
+
+    it('should throw error on network failure', async () => {
+      // Arrange
+      mockMessenger.call.mockRejectedValue(new Error('Network error'));
+
+      // Act & Assert
+      await expect(
+        controller.applyBonusCode(mockBonusCode, mockSubscriptionId),
+      ).rejects.toThrow('Network error');
     });
   });
 
