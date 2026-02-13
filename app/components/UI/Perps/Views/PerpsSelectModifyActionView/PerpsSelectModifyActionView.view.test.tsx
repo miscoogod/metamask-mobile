@@ -5,6 +5,7 @@
  */
 import '../../../../../util/test/component-view/mocks';
 import { fireEvent, screen } from '@testing-library/react-native';
+import Routes from '../../../../../constants/navigation/Routes';
 import { getModifyActionLabels } from '../../../../../util/test/component-view/helpers/perpsViewTestHelpers';
 import { renderPerpsSelectModifyActionView } from '../../../../../util/test/component-view/renderers/perpsViewRenderer';
 
@@ -18,13 +19,32 @@ describe('PerpsSelectModifyActionView', () => {
     expect(screen.getByText(labels.flipPosition)).toBeOnTheScreen();
   });
 
-  it('reduce position action runs without error (navigates then sheet closes)', () => {
+  it('navigates to order confirmation when add to position is selected', async () => {
+    renderPerpsSelectModifyActionView();
+    const labels = getModifyActionLabels();
+
+    fireEvent.press(screen.getByText(labels.addPosition));
+
+    expect(await screen.findByTestId('route-order-confirmation')).toBeOnTheScreen();
+  });
+
+  it('navigates to close position route when reduce position is selected', async () => {
     renderPerpsSelectModifyActionView();
     const labels = getModifyActionLabels();
 
     fireEvent.press(screen.getByText(labels.reducePosition));
 
-    // Sheet closes after action (onClose), so we stay on modify screen; no throw
-    expect(screen.getByText(labels.flipPosition)).toBeOnTheScreen();
+    expect(
+      await screen.findByTestId(`route-${Routes.PERPS.CLOSE_POSITION}`),
+    ).toBeOnTheScreen();
+  });
+
+  it('navigates to order confirmation when flip position is selected', async () => {
+    renderPerpsSelectModifyActionView();
+    const labels = getModifyActionLabels();
+
+    fireEvent.press(screen.getByText(labels.flipPosition));
+
+    expect(await screen.findByTestId('route-order-confirmation')).toBeOnTheScreen();
   });
 });
