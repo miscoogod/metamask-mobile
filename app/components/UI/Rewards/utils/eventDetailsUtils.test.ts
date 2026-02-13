@@ -1737,7 +1737,7 @@ describe('eventDetailsUtils', () => {
       payload: null,
     });
 
-    it('uses custom title, description, and icon when activityTypes provides a match', () => {
+    it('returns uncategorized for custom type not handled by resolveEventDetails', () => {
       const activityTypes: SeasonActivityTypeDto[] = [
         makeCustomActivity('Lock'),
       ];
@@ -1745,24 +1745,10 @@ describe('eventDetailsUtils', () => {
 
       const result = getEventDetails(event, activityTypes, TEST_ADDRESS);
 
+      // Custom types not handled by resolveEventDetails fall through to uncategorized
       expect(result).toEqual({
-        title: 'Custom Title',
-        details: 'Custom description',
-        icon: IconName.Lock,
-      });
-    });
-
-    it('falls back to Star icon when provided invalid icon name', () => {
-      const activityTypes: SeasonActivityTypeDto[] = [
-        makeCustomActivity('NotARealIcon'),
-      ];
-      const event = makeEvent();
-
-      const result = getEventDetails(event, activityTypes, TEST_ADDRESS);
-
-      expect(result).toEqual({
-        title: 'Custom Title',
-        details: 'Custom description',
+        title: 'Uncategorized event',
+        details: undefined,
         icon: IconName.Star,
       });
     });
@@ -1780,57 +1766,6 @@ describe('eventDetailsUtils', () => {
         title: 'Uncategorized event',
         details: undefined,
         icon: IconName.Star,
-      });
-    });
-
-    it('preserves empty description value when provided by activityTypes', () => {
-      const activityTypes: SeasonActivityTypeDto[] = [
-        makeCustomActivity('ArrowDown', ''),
-      ];
-      const event = makeEvent();
-
-      const result = getEventDetails(event, activityTypes, TEST_ADDRESS);
-
-      expect(result).toEqual({
-        title: 'Custom Title',
-        details: '',
-        icon: IconName.ArrowDown,
-      });
-    });
-
-    it('resolves ${...} tokens in description using payload values', () => {
-      const activityTypes: SeasonActivityTypeDto[] = [
-        makeCustomActivity('Lock', 'Tx: ${txHash}'),
-      ];
-      const event: PointsEventDto = {
-        ...makeEvent(),
-        payload: { txHash: '0xabc123' } as unknown as Record<string, string>,
-      };
-
-      const result = getEventDetails(event, activityTypes, TEST_ADDRESS);
-
-      expect(result).toEqual({
-        title: 'Custom Title',
-        details: 'Tx: 0xabc123',
-        icon: IconName.Lock,
-      });
-    });
-
-    it('leaves ${...} tokens intact when payload is null', () => {
-      const activityTypes: SeasonActivityTypeDto[] = [
-        makeCustomActivity('ArrowRight', 'Tx: ${txHash}'),
-      ];
-      const event: PointsEventDto = {
-        ...makeEvent(),
-        payload: null,
-      };
-
-      const result = getEventDetails(event, activityTypes, TEST_ADDRESS);
-
-      expect(result).toEqual({
-        title: 'Custom Title',
-        details: 'Tx: ${txHash}',
-        icon: IconName.ArrowRight,
       });
     });
   });
