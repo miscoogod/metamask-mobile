@@ -8248,7 +8248,7 @@ describe('RewardsController', () => {
       );
     });
 
-    it('should successfully apply bonus code', async () => {
+    it('should successfully apply bonus code and invalidate cache', async () => {
       // Arrange
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       mockMessenger.call.mockImplementation((action, ..._args): any => {
@@ -8257,6 +8257,11 @@ describe('RewardsController', () => {
         }
         return Promise.resolve();
       });
+
+      const invalidateSpy = jest.spyOn(
+        controller,
+        'invalidateSubscriptionCache',
+      );
 
       // Act
       await controller.applyBonusCode(mockBonusCode, mockSubscriptionId);
@@ -8267,6 +8272,9 @@ describe('RewardsController', () => {
         { bonusCode: mockBonusCode },
         mockSubscriptionId,
       );
+      expect(invalidateSpy).toHaveBeenCalledWith(mockSubscriptionId);
+
+      invalidateSpy.mockRestore();
     });
 
     it('should throw error when service fails', async () => {

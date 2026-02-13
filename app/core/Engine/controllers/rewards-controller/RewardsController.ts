@@ -3349,6 +3349,9 @@ export class RewardsController extends BaseController<
         subscriptionId,
       );
 
+      // Invalidate caches so hooks refetch fresh data on next render
+      this.invalidateSubscriptionCache(subscriptionId);
+
       Logger.log(
         'RewardsController: Successfully applied bonus code',
         subscriptionId,

@@ -41,6 +41,7 @@ jest.mock('../../../../../../../../locales/i18n', () => ({
       'rewards.events.points_boost': 'Boost',
       'rewards.events.points_total': 'Total',
       'rewards.events.description': 'Description',
+      'rewards.events.code': 'Code',
       'rewards.events.for_deposit_period': 'For deposit period',
     };
     return t[key] || key;
@@ -219,6 +220,51 @@ describe('ActivityDetailsSheet', () => {
       // Verify MusdDepositEventDetails specific content
       expect(screen.getByText('For deposit period')).toBeTruthy();
       expect(screen.getByText('Nov 11, 2025')).toBeTruthy();
+    });
+
+    it('renders BonusCodeEventDetails for BONUS_CODE event type', () => {
+      const bonusCodeEvent: Extract<PointsEventDto, { type: 'BONUS_CODE' }> = {
+        ...baseEvent,
+        type: 'BONUS_CODE',
+        payload: {
+          code: 'BNS123',
+        },
+      };
+
+      render(
+        <ActivityDetailsSheet
+          event={bonusCodeEvent}
+          accountName="Primary"
+          activityTypes={mockActivityTypes}
+        />,
+      );
+
+      // Verify GenericEventDetails content is rendered (base component)
+      expect(screen.getByText('Details')).toBeTruthy();
+      // Verify BonusCodeEventDetails specific content
+      expect(screen.getByText('Code')).toBeTruthy();
+      expect(screen.getByText('BNS123')).toBeTruthy();
+    });
+
+    it('renders BonusCodeEventDetails without code row when payload is null', () => {
+      const bonusCodeEventNoPayload = {
+        ...baseEvent,
+        type: 'BONUS_CODE' as const,
+        payload: null,
+      };
+
+      render(
+        <ActivityDetailsSheet
+          event={bonusCodeEventNoPayload}
+          accountName="Primary"
+          activityTypes={mockActivityTypes}
+        />,
+      );
+
+      // Verify GenericEventDetails content is rendered
+      expect(screen.getByText('Details')).toBeTruthy();
+      // Code row should not be present
+      expect(screen.queryByText('Code')).toBeNull();
     });
 
     it('renders GenericEventDetails for unspecified type when payload exists', () => {
