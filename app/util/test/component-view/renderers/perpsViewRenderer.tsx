@@ -18,6 +18,7 @@ import {
 import PerpsMarketDetailsView from '../../../../components/UI/Perps/Views/PerpsMarketDetailsView/PerpsMarketDetailsView';
 import PerpsMarketListView from '../../../../components/UI/Perps/Views/PerpsMarketListView/PerpsMarketListView';
 import PerpsSelectModifyActionView from '../../../../components/UI/Perps/Views/PerpsSelectModifyActionView/PerpsSelectModifyActionView';
+import PerpsSelectProviderView from '../../../../components/UI/Perps/Views/PerpsSelectProviderView/PerpsSelectProviderView';
 import PerpsTabView from '../../../../components/UI/Perps/Views/PerpsTabView/PerpsTabView';
 import { Position } from '@metamask/perps-controller';
 
@@ -316,6 +317,19 @@ export function renderPerpsTabView(options: RenderPerpsViewOptions = {}) {
   return renderPerpsView(
     PerpsTabView as unknown as React.ComponentType,
     'PerpsTabView',
+    options,
+  );
+}
+
+/**
+ * Renders PerpsSelectProviderView. Use in PerpsSelectProviderView.view.test.tsx.
+ */
+export function renderPerpsSelectProviderView(
+  options: RenderPerpsViewOptions = {},
+) {
+  return renderPerpsView(
+    PerpsSelectProviderView as unknown as React.ComponentType,
+    Routes.PERPS.MODALS.SELECT_PROVIDER,
     options,
   );
 }
